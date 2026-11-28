@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout your repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -37,10 +37,12 @@ jobs:
             echo "Changes detected! Generating patch..."
             git diff "$LAST_SYNC" "$LATEST_UPSTREAM" -- esphome/components/opentherm/ > upstream.patch
             
-            # -p2 strips "a/esphome/" so "components/opentherm/..." maps directly to your repo
-            # --3way leaves standard conflict markers if upstream conflicts with your custom code
-            git apply -p2 --3way upstream.patch || true
+            # --3way adds conflict markers; --reject saves .rej files if a patch fails completely
+            git apply -p2 --3way --reject upstream.patch || true
             rm upstream.patch
+            
+            # Clear Git's "unmerged" index state so create-pull-request commits the conflict markers
+            git reset
             
             # Update the tracker file
             echo "$LATEST_UPSTREAM" > .last-sync
@@ -49,7 +51,7 @@ jobs:
 
       - name: Create Pull Request
         if: steps.patch.outputs.changes == 'true'
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: sync upstream esphome opentherm changes"
           title: "Upstream Sync: ESPHome OpenTherm updates"
