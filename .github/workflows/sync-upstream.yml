@@ -37,11 +37,15 @@ jobs:
             echo "Changes detected! Generating patch..."
             git diff "$LAST_SYNC" "$LATEST_UPSTREAM" -- esphome/components/opentherm/ > upstream.patch
             
-            # --3way adds conflict markers; --reject saves .rej files if a patch fails completely
-            git apply -p2 --3way --reject upstream.patch || true
+            # Try 3-way merge first; if any file fails completely, save .rej files via --reject
+            if ! git apply -p2 --3way upstream.patch; then
+              git reset
+              git apply -p2 --reject upstream.patch || true
+            fi
+            
             rm upstream.patch
             
-            # Clear Git's "unmerged" index state so create-pull-request commits the conflict markers
+            # Clear any remaining "unmerged" index flags so create-pull-request commits everything
             git reset
             
             # Update the tracker file
