@@ -1,19 +1,21 @@
 from typing import Any
 
-import logging
-from esphome import automation
+from esphome import automation, pins
 import esphome.codegen as cg
-import esphome.config_validation as cv
-from esphome import pins
 from esphome.components import sensor
-from esphome.const import CONF_ID, PLATFORM_ESP32, PLATFORM_ESP8266, CONF_TRIGGER_ID
-from . import const, schema, validate, generate
+from esphome.components.const import CONF_OUT_PIN
+from esphome.components.esp32 import include_builtin_idf_component
+import esphome.config_validation as cv
+from esphome.const import CONF_ID, PLATFORM_ESP32, PLATFORM_ESP8266
+from esphome.core import CORE
+
+from . import const, generate, schema, validate
 
 CODEOWNERS = ["@diyless"]
+DOMAIN = "opentherm"
 MULTI_CONF = True
 
 CONF_IN_PIN = "in_pin"
-CONF_OUT_PIN = "out_pin"
 CONF_BOOT_PIN = "boot_pin"
 CONF_RESET_PIN = "reset_pin"
 CONF_CH_ENABLE = "ch_enable"
@@ -77,21 +79,22 @@ CONFIG_SCHEMA = cv.All(
 
 
 async def to_code(config: dict[str, Any]) -> None:
+    if CORE.is_esp8266:
+        from esphome.components.esp8266.const import use_timer1
+
+        # Per hub: every hub programs the timer and the interrupt has one instance pointer
+        use_timer1(f"{DOMAIN} {config[CONF_ID]}")
+    if CORE.is_esp32:
+        include_builtin_idf_component("esp_driver_gptimer")
+    
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
     # Set pins
-    in_pin = await cg.gpio_pin_expression(config[CONF_IN_PIN])
-    cg.add(var.set_in_pin(in_pin))
-
-    out_pin = await cg.gpio_pin_expression(config[CONF_OUT_PIN])
-    cg.add(var.set_out_pin(out_pin))
-
-    boot_pin = await cg.gpio_pin_expression(config[CONF_BOOT_PIN])
-    cg.add(var.set_boot_pin(boot_pin))
-
-    reset_pin = await cg.gpio_pin_expression(config[CONF_RESET_PIN])
-    cg.add(var.set_reset_pin(reset_pin))
+    await cg.add_pin(var.set_in_pin, config[CONF_IN_PIN])
+    await cg.add_pin(var.set_out_pin, config[CONF_OUT_PIN])
+    await cg.add_pin(var.set_boot_pin, config[CONF_BOOT_PIN])
+    await cg.add_pin(var.set_reset_pin, config[CONF_RESET_PIN])
     
     non_sensors = {
         CONF_ID,
