@@ -1,6 +1,6 @@
 from typing import Any
 
-from esphome.components import sensor
+from esphome.components import binary_sensor
 import esphome.config_validation as cv
 
 from . import const, generate, schema, validate
