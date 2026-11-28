@@ -1,0 +1,61 @@
+name: Sync Upstream OpenTherm Component
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Runs every Monday at 06:00 UTC
+  workflow_dispatch:    # Allows manual triggering from the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream ESPHome release branch
+        run: |
+          git remote add upstream https://github.com/esphome/esphome.git
+          git fetch upstream release
+
+      - name: Check and apply upstream changes
+        id: patch
+        run: |
+          LAST_SYNC=$(cat .last-sync)
+          LATEST_UPSTREAM=$(git rev-parse upstream/release)
+          
+          # Check if esphome/components/opentherm changed between LAST_SYNC and LATEST_UPSTREAM
+          if git diff --quiet "$LAST_SYNC" "$LATEST_UPSTREAM" -- esphome/components/opentherm/; then
+            echo "No changes in upstream opentherm component."
+            echo "changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "Changes detected! Generating patch..."
+            git diff "$LAST_SYNC" "$LATEST_UPSTREAM" -- esphome/components/opentherm/ > upstream.patch
+            
+            # -p2 strips "a/esphome/" so "components/opentherm/..." maps directly to your repo
+            # --3way leaves standard conflict markers if upstream conflicts with your custom code
+            git apply -p2 --3way upstream.patch || true
+            rm upstream.patch
+            
+            # Update the tracker file
+            echo "$LATEST_UPSTREAM" > .last-sync
+            echo "changes=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Pull Request
+        if: steps.patch.outputs.changes == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore: sync upstream esphome opentherm changes"
+          title: "Upstream Sync: ESPHome OpenTherm updates"
+          body: |
+            Automated PR bringing in recent upstream changes from `esphome/esphome` (`release` branch).
+            
+            **Note:** If there were merge conflicts with your custom changes, look for `<<<<<<<` conflict markers in the diff and resolve them before merging.
+          branch: sync/upstream-opentherm
+          delete-branch: true
