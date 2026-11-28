@@ -1,8 +1,9 @@
 from typing import Any
 
+from esphome.components import sensor
 import esphome.config_validation as cv
-from esphome.components import binary_sensor
-from .. import const, schema, validate, generate
+
+from . import const, generate, schema, validate
 
 DEPENDENCIES = [const.OPENTHERM]
 COMPONENT_TYPE = const.BINARY_SENSOR
