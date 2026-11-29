@@ -34,7 +34,7 @@ jobs:
           git config user.email "${{ github.actor }}@://github.com"
 
           # Fetch original repo
-          git remote add upstream "https://github.com{{ env.UPSTREAM_REPO }}.git"
+          git remote add upstream "https://github.com/${{ env.UPSTREAM_REPO }}.git"
           git fetch upstream "${{ env.UPSTREAM_BRANCH }}"
 
           # Create fresh branch from upstream
