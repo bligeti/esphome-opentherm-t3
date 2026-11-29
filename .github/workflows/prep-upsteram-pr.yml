@@ -61,7 +61,7 @@ jobs:
           PR_BODY=$(cat <<EOF
           Applies the updates of the esphome opentherm component up to commit:
 
-          **Commit Hash:** \`${{ steps.prep.outputs.commit_hash }}\`
+          "https://github.com/esphome/esphome/commit/${{ steps.prep.outputs.commit_hash }}"
           EOF
           )
 
