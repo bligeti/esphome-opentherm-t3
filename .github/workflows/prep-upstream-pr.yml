@@ -8,7 +8,7 @@ env:
   UPSTREAM_BRANCH: "main"
   PR_BRANCH: "pr-contribution"
   HELPER_FILE: ".last-sync"
-  PR_TITLE: "ESPHOME upstream updates"
+  PR_TITLE: "ESPHome upstream updates"
 
 permissions:
   contents: write
