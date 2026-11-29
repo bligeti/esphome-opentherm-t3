@@ -1,0 +1,84 @@
+name: Prepare and Open PR for upstream
+
+on:
+  workflow_dispatch: # Manual trigger with no inputs required
+
+env:
+  UPSTREAM_REPO: "diyless/esphome-opentherm-t3"
+  UPSTREAM_BRANCH: "main"
+  PR_BRANCH: "pr-contribution"
+  HELPER_FILE: ".last-sync"
+  PR_TITLE: "ESPHOME upstream updates"
+
+permissions:
+  contents: write
+
+jobs:
+  create-and-open-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Create clean branch and read commit hash
+        id: prep
+        run: |
+          # Read and trim whitespace/newlines from the helper file before removing it
+          HELPER_HASH=$(tr -d '[:space:]' < "${{ env.HELPER_FILE }}")
+          echo "commit_hash=$HELPER_HASH" >> "$GITHUB_OUTPUT"
+
+          # Configure Git with your GitHub account details
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@://github.com"
+
+          # Fetch original repo
+          git remote add upstream "https://github.com{{ env.UPSTREAM_REPO }}.git"
+          git fetch upstream "${{ env.UPSTREAM_BRANCH }}"
+
+          # Create fresh branch from upstream
+          git checkout -b "${{ env.PR_BRANCH }}" "upstream/${{ env.UPSTREAM_BRANCH }}"
+
+          # Copy all files from your fork's branch
+          git checkout "${{ github.ref_name }}" -- .
+
+          # Remove your .github folder and helper file
+          git rm -rf --ignore-unmatch .github
+          git rm -f --ignore-unmatch "${{ env.HELPER_FILE }}"
+
+          # Restore upstream's original .github folder if it existed
+          git checkout "upstream/${{ env.UPSTREAM_BRANCH }}" -- .github 2>/dev/null || true
+
+          # Commit and push to your fork
+          git commit -m "${{ env.PR_TITLE }}"
+          git push -f origin "${{ env.PR_BRANCH }}"
+
+      - name: Open Pull Request on Upstream
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_PR_TOKEN }}
+        run: |
+          PR_BODY=$(cat <<EOF
+          Applies the updates of the esphome opentherm component up to commit:
+
+          **Commit Hash:** \`${{ steps.prep.outputs.commit_hash }}\`
+          EOF
+          )
+
+          # Check if a PR already exists for this branch
+          EXISTING_PR=$(gh pr list --repo "${{ env.UPSTREAM_REPO }}" --head "${{ github.actor }}:${{ env.PR_BRANCH }}" --json number --jq '.[0].number')
+
+          if [ -z "$EXISTING_PR" ]; then
+            gh pr create \
+              --repo "${{ env.UPSTREAM_REPO }}" \
+              --base "${{ env.UPSTREAM_BRANCH }}" \
+              --head "${{ github.actor }}:${{ env.PR_BRANCH }}" \
+              --title "${{ env.PR_TITLE }}" \
+              --body "$PR_BODY"
+          else
+            # Update the existing PR body with the latest commit hash
+            gh pr edit "$EXISTING_PR" \
+              --repo "${{ env.UPSTREAM_REPO }}" \
+              --body "$PR_BODY"
+            echo "Updated existing Pull Request #$EXISTING_PR with new hash."
+          fi
