@@ -92,8 +92,17 @@ void OpenTherm::send(OpenthermData &data) {
     data_ = data_ | 0x80000000;
   }
 
+<<<<<<< ours
   OtCommandRequest req{.Payload = data_};
   int len = m_Serializer.prepareRequest(&req, m_TxBuffer);
+=======
+  ESP_LOGE(TAG, "Error occurred while manipulating timer (%s): %s", this->timer_error_to_str(this->timer_error_type_),
+           esp_err_to_name(this->timer_error_));
+
+  this->timer_error_ = ESP_OK;
+  this->timer_error_type_ = NO_TIMER_ERROR;
+}
+>>>>>>> theirs
 
   Serial1.send(m_TxBuffer, len);
 
