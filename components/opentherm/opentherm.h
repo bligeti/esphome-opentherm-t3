@@ -212,23 +212,12 @@ public:
   OpenTherm(InternalGPIOPin *in_pin, InternalGPIOPin *out_pin, InternalGPIOPin *boot_pin, InternalGPIOPin *reset_pin, int32_t device_timeout = 800);
 
   /**
-   * Setup pins.
+,    * Setup pins.
    */
   bool initialize();
 
-<<<<<<< ours
   void delayed_initialize();
   void loop();
-=======
-  /**
-   * Start listening for Opentherm data packet coming from line connected to given pin.
-   * If data packet is received then has_message() function returns true and data packet can be retrieved by calling
-   * get_message() function. If timeout > 0 then this function waits for incoming data package for timeout millis and
-   * if no data packet is recevived, error state is indicated by is_error() function. If either data packet is received
-   * or timeout is reached listening is stopped.
-   */
-  void listen();
->>>>>>> theirs
 
   /**
    * Use this function to check whether listen() function already captured a valid data packet.

@@ -1,13 +1,9 @@
 from typing import Any
 
 import esphome.codegen as cg
-import esphome.config_validation as cv
-<<<<<<< ours
 from esphome.components import output
-from esphome.const import CONF_ID
-=======
+import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_MAX_VALUE, CONF_MIN_VALUE
->>>>>>> theirs
 
 from .. import const, generate, input, schema, validate
 
