@@ -39,7 +39,7 @@ jobs:
             
             # Try 3-way merge first; if any file fails completely, save .rej files via --reject
             if ! git apply -p2 --3way upstream.patch; then
-              git reset
+              git reset --hard HEAD
               git apply -p2 --reject upstream.patch || true
             fi
             
