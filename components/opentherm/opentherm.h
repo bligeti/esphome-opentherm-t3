@@ -20,14 +20,6 @@ namespace esphome::opentherm {
 
 template<class T> constexpr T read_bit(T value, uint8_t bit) { return (value >> bit) & 0x01; }
 
-template<class T> constexpr T set_bit(T value, uint8_t bit) { return value |= (1UL << bit); }
-
-template<class T> constexpr T clear_bit(T value, uint8_t bit) { return value &= ~(1UL << bit); }
-
-template <class T> constexpr T write_bit(T value, uint8_t bit, uint8_t bit_value) {
-  return bit_value ? set_bit(value, bit) : clear_bit(value, bit);
-}
-
 enum OperationMode {
   IDLE = 0,            // no operation
   RECEIVED,            // data frame received with valid start and stop bit
@@ -220,7 +212,7 @@ public:
   OpenTherm(InternalGPIOPin *in_pin, InternalGPIOPin *out_pin, InternalGPIOPin *boot_pin, InternalGPIOPin *reset_pin, int32_t device_timeout = 800);
 
   /**
-   * Setup pins.
+,    * Setup pins.
    */
   bool initialize();
 
@@ -235,7 +227,7 @@ public:
   bool has_message() { return mode_ == OperationMode::RECEIVED; }
 
   /**
-   * Use this to retrive data packed captured by listen() function. Data packet is ready when has_message() function
+   * Use this to retrieve data packed captured by listen() function. Data packet is ready when has_message() function
    * returns true. This function can be called multiple times until stop() is called.
    *
    * @param data reference to data structure to which fill the data packet data.
@@ -259,9 +251,9 @@ public:
   void stop();
 
   /**
-   * Get protocol error details in case a protocol error occured.
+   * Get protocol error details in case a protocol error occurred.
    * @param error reference to data structure to which fill the error details
-   * @return true if protocol error occured during last conversation, false otherwise.
+   * @return true if protocol error occurred during last conversation, false otherwise.
    */
   bool get_protocol_error(OpenThermError &error);
 
