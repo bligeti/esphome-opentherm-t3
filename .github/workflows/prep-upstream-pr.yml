@@ -65,20 +65,36 @@ jobs:
           EOF
           )
 
-          # Check if a PR already exists for this branch
-          EXISTING_PR=$(gh pr list --repo "${{ env.UPSTREAM_REPO }}" --head "${{ github.actor }}:${{ env.PR_BRANCH }}" --json number --jq '.[0].number')
+          # Find an existing PR from our fork
+          EXISTING_PR=$(gh pr list \
+            --repo "$UPSTREAM_REPO" \
+            --state open \
+            --base "main" \
+            --limit 1000 \
+            --json number,headRefName,headRepositoryOwner \
+            --jq '[
+              .[] |
+              select(
+               .headRefName == "pr-contribution" and
+               .headRepositoryOwner.login == "bligeti"
+              )
+             ][0].number // empty')
 
-          if [ -z "$EXISTING_PR" ]; then
+          if [[ -z "$EXISTING_PR" ]]; then
+            echo "No existing PR found. Creating one."
+
             gh pr create \
-              --repo "${{ env.UPSTREAM_REPO }}" \
-              --base "${{ env.UPSTREAM_BRANCH }}" \
-              --head "${{ github.actor }}:${{ env.PR_BRANCH }}" \
-              --title "${{ env.PR_TITLE }}" \
+              --repo "$UPSTREAM_REPO" \
+              --base "main" \
+              --head "bligeti:pr-contribution" \
+              --title "$PR_TITLE" \
               --body "$PR_BODY"
           else
-            # Update the existing PR body with the latest commit hash
+            echo "Found existing PR #$EXISTING_PR. Updating its body."
+
             gh pr edit "$EXISTING_PR" \
-              --repo "${{ env.UPSTREAM_REPO }}" \
+              --repo "$UPSTREAM_REPO" \
               --body "$PR_BODY"
-            echo "Updated existing Pull Request #$EXISTING_PR with new hash."
+
+            echo "Updated existing PR #$EXISTING_PR."
           fi
